@@ -1,3 +1,7 @@
+import uuid
+import csv
+from datetime import datetime
+
 
 pizza_menu = {
     "Margherita": {
@@ -36,7 +40,7 @@ pizza_menu = {
         "large": 6000
     },
 
-    "Veggie supreme (Garden fresh)": {
+    "Veggie supreme": {
         "small": 3500,
         "medium": 4500,
         "large": 6000
@@ -241,7 +245,11 @@ def create_order():
 
     print("\n========== PLACE YOUR ORDER ==========")
 
-    pizza_choice = input("\nWhat kind of pizza would you like? ").strip()
+    pizza_choice = input("\nWhat kind of pizza would you like? ").strip().lower()
+    pizza_choice = next(
+    (pizza for pizza in pizza_menu if pizza.lower() == pizza_choice),
+    None
+)
 
     if pizza_choice in pizza_menu:
 
@@ -341,6 +349,43 @@ while True:
         break
 
 
+def save_order(transaction_reference, selected_method, amount_paid, grand_total):
+
+    with open("orders.csv", "a", newline="") as file:
+
+        writer = csv.writer(file)
+
+        if file.tell() == 0:
+            writer.writerow([
+                "Transaction Reference",
+                "Date",
+                "Order Details",
+                "Grand Total",
+                "Payment Method",
+                "Amount Paid",
+                "Change"
+            ])
+
+        order_details = []
+
+        for order in cart:
+            details = (
+                f"{order['pizza']} - {order['size']} - "
+                f"Quantity: {order['quantity']} - "
+                f"Toppings: {', '.join(order['toppings']) or 'None'}"
+            )
+
+            order_details.append(details)
+
+        writer.writerow([
+            transaction_reference,
+            datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            " | ".join(order_details),
+            grand_total,
+            selected_method,
+            amount_paid,
+            amount_paid - grand_total
+        ])
 
 
 
@@ -378,7 +423,10 @@ def process_payment():
 
     selected_method = payment_methods[payment_choice]
 
+    transaction_reference = f"TXN-{uuid.uuid4().hex[:12].upper()}"
+
     print(f"\nPayment method: {selected_method}")
+    print(f"Transaction reference: {transaction_reference}")
 
     try:
         amount_paid = int(
@@ -392,23 +440,43 @@ def process_payment():
     except ValueError:
         print("Invalid amount. Please enter numbers only.")
         return
+        
+        print("\nProcessing payment...")
+        payment_status = "Pending"
 
     if amount_paid >= grand_total:
 
         change = amount_paid - grand_total
 
+        save_order(
+    transaction_reference,
+    selected_method,
+    amount_paid,
+    grand_total
+)
+
+        payment_status = "Successful"
+
         print("\n======= PAYMENT SUCCESSFUL =======")
         print(f"Payment method: {selected_method}")
+        print(f"Transaction reference: {transaction_reference}")
+        print(f"Payment status: {payment_status}")
         print(f"Amount paid: ₦{amount_paid:,}")
         print(f"Change: ₦{change:,}")
 
         print("\nThank you for ordering with us!")
 
     else:
+        payment_status = "Failed"
         print("\nInsufficient payment.")
+        print(f"Transaction reference: {transaction_reference}")
+        print(f"Payment status: {payment_status}")
         print(f"Outstanding balance: ₦{grand_total - amount_paid:,}")
 
 
 
 show_cart()
 process_payment()
+
+
+

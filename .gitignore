@@ -1,0 +1,7 @@
+orders.csv
+customers.json
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
